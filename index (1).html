@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>delhivery-pallet &amp; cages -tracker</title>
+  <!-- Favicon (Browser Tab Logo) -->
+  <link rel="icon" type="image/png" href="image_bdf865.png.png" />
+  <meta property="og:image" content="image_bdf865.png.png" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS for Direct Excel (.xlsx / .xls) & CSV Upload -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f3f4f6;
+      color: #111827;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+  <script>
+    // Update the browser URL slug/hash cleanly to reflect the new dashboard link
+    try {
+      if (window.history && window.history.replaceState) {
+        const slug = "#delhivery-pallet&cages-tracker";
+        if (window.location.hash !== slug) {
+          window.history.replaceState(null, "", slug);
+        }
+      }
+    } catch (e) {
+      // Ignore in restricted iframe/sandboxed environments
+    }
+  </script>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header / Navigation Bar -->
+  <header class="bg-white border-b border-gray-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between gap-3 py-3">
+        <!-- Title & Breadcrumb -->
+        <div class="flex items-center gap-3">
+          <img
+            src="image_bdf865.png.png"
+            alt="Delhivery Black Pallets & HPCL Cages Dashboard Logo"
+            class="h-10 sm:h-11 w-auto object-contain rounded"
+            onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 56'><rect width='220' height='56' rx='6' fill='%23ffffff'/><rect x='6' y='8' width='40' height='40' rx='6' fill='%23111827'/><path d='M16 34h20v4H16zM18 20h16v11H18z' fill='none' stroke='%23ffffff' stroke-width='2'/><circle cx='18' cy='20' r='5' fill='%23ef4444'/><text x='54' y='24' font-family='Arial,sans-serif' font-size='15' font-weight='800' fill='%23111827'>DELHIVERY</text><text x='54' y='37' font-family='Arial,sans-serif' font-size='9' font-weight='700' fill='%23374151'>BLACK PALLETS &amp; HPCL CAGES</text><text x='54' y='48' font-family='Arial,sans-serif' font-size='8' font-weight='700' fill='%23dc2626'>DASHBOARD</text></svg>`);"
+          />
+          <div>
+            <h1 class="text-sm sm:text-base font-bold text-gray-900 leading-tight">
+              delhivery-pallet &amp; cages -tracker
+            </h1>
+            <p class="text-[11px] text-gray-500">
+              Dashboards / Inventory &amp; Asset Management (Black Pallets &amp; HPCL Cages)
+            </p>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="recordCountBadge" class="text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-200 px-2.5 py-1 rounded-full">
+            24 Records
+          </span>
+          <button onclick="resetFilters()" class="text-xs font-medium px-2.5 py-1.5 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition">
+            Reset Filters
+          </button>
+          <label class="text-xs font-medium px-2.5 py-1.5 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition cursor-pointer">
+            Import Excel / CSV
+            <input type="file" accept=".xlsx,.xls,.csv" onchange="handleCSVUpload(event)" class="hidden" />
+          </label>
+          <button onclick="exportCSV()" class="text-xs font-medium px-2.5 py-1.5 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition">
+            Export CSV
+          </button>
+          <button onclick="openAddModal()" class="text-xs font-semibold px-3 py-1.5 rounded bg-purple-600 text-white hover:bg-purple-700 transition shadow-sm">
+            + Add Record
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabs Navigation -->
+      <nav class="flex items-center gap-6 border-t border-gray-100 -mb-px">
+        <button id="tabBtnTotal" onclick="switchTab('total')" class="py-2.5 text-xs font-semibold border-b-2 border-purple-600 text-purple-700 transition">
+          Total Inventory
+        </button>
+        <button id="tabBtnTracker" onclick="switchTab('tracker')" class="py-2.5 text-xs font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 transition">
+          Inventory Tracker
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-4">
+
+    <!-- Filter Controls Bar (QuickSight Style Cards) -->
+    <section aria-label="Dashboard Filters" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+      <!-- Product Type -->
+      <div class="bg-white border border-gray-200 rounded p-2.5 shadow-sm">
+        <label for="filterProduct" class="block text-[11px] font-semibold text-gray-600 mb-1.5">Product Type</label>
+        <select id="filterProduct" onchange="applyFilters()" class="w-full text-xs border border-gray-300 rounded px-2 py-1.5 bg-white text-gray-800 focus:outline-none focus:ring-1 focus:ring-purple-500">
+          <option value="All">All</option>
+          <option value="Black Pallets">Black Pallets</option>
+          <option value="HPCL Cages">HPCL Cages</option>
+        </select>
+      </div>
+
+      <!-- Ageing Bucket (LSA) -->
+      <div class="bg-white border border-gray-200 rounded p-2.5 shadow-sm">
+        <label for="filterAgeing" class="block text-[11px] font-semibold text-gray-600 mb-1.5">Ageing Bucket (LSA)</label>
+        <select id="filterAgeing" onchange="applyFilters()" class="w-full text-xs border border-gray-300 rounded px-2 py-1.5 bg-white text-gray-800 focus:outline-none focus:ring-1 focus:ring-purple-500">
+          <option value="All">All</option>
+          <option value="0-7 Days">0-7 Days</option>
+          <option value="8-15 Days">8-15 Days</option>
+          <option value="16-30 Days">16-30 Days</option>
+          <option value="30+ Days">30+ Days</option>
+        </select>
+      </div>
+
+      <!-- Current Status -->
+      <div class="bg-white border border-gray-200 rounded p-2.5 shadow-sm">
+        <label for="filterStatus" class="block text-[11px] font-semibold text-gray-600 mb-1.5">Current Status</label>
+        <select id="filterStatus" onchange="applyFilters()" class="w-full text-xs border border-gray-300 rounded px-2 py-1.5 bg-white text-gray-800 focus:outline-none focus:ring-1 focus:ring-purple-500">
+          <option value="All">All</option>
+          <option value="In Transit">In Transit</option>
+          <option value="Pending">Pending</option>
+          <option value="Dispatched">Dispatched</option>
+        </select>
+      </div>
+
+      <!-- Date Procured -->
+      <div class="bg-white border border-gray-200 rounded p-2.5 shadow-sm">
+        <label class="block text-[11px] font-semibold text-gray-600 mb-1.5">Date Procured</label>
+        <div class="flex items-center gap-1.5">
+          <input type="date" id="filterDateFrom" onchange="applyFilters()" class="w-full text-[11px] border border-gray-300 rounded px-1.5 py-1 bg-white text-gray-800 focus:outline-none focus:ring-1 focus:ring-purple-500" />
+          <span class="text-gray-400 text-xs">-</span>
+          <input type="date" id="filterDateTo" onchange="applyFilters()" class="w-full text-[11px] border border-gray-300 rounded px-1.5 py-1 bg-white text-gray-800 focus:outline-none focus:ring-1 focus:ring-purple-500" />
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1: Total Inventory -->
+    <div id="viewTotal" class="space-y-4">
+      <!-- Top Row: Pivot Tables -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Remarks Pivot Table -->
+        <div class="bg-white border border-gray-200 rounded shadow-sm overflow-hidden">
+          <div class="px-3 py-2 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
+            <h2 class="text-xs font-semibold text-gray-800">Remarks</h2>
+            <span class="text-[10px] text-gray-500 font-medium">remarks</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="bg-gray-50 border-b border-gray-200 text-gray-600">
+                  <th class="py-1.5 px-2.5 font-semibold">Rows</th>
+                  <th class="py-1.5 px-2.5 text-right font-semibold">Short Shipment</th>
+                  <th class="py-1.5 px-2.5 text-right font-semibold">Package Missing in Audit</th>
+                </tr>
+              </thead>
+              <tbody id="usagePivotBody" class="divide-y divide-gray-100 tabular-nums"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Current Status Pivot Table -->
+        <div class="bg-white border border-gray-200 rounded shadow-sm overflow-hidden">
+          <div class="px-3 py-2 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
+            <h2 class="text-xs font-semibold text-gray-800">Current Status Differentiation</h2>
+            <span class="text-[10px] text-gray-500 font-medium">current_status</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="bg-gray-50 border-b border-gray-200 text-gray-600">
+                  <th class="py-1.5 px-2.5 font-semibold">Rows</th>
+                  <th class="py-1.5 px-2.5 text-right font-semibold text-indigo-700">In Transit</th>
+                  <th class="py-1.5 px-2.5 text-right font-semibold text-amber-700">Pending</th>
+                  <th class="py-1.5 px-2.5 text-right font-semibold text-emerald-700">Dispatched</th>
+                  <th class="py-1.5 px-2.5 text-right font-semibold bg-indigo-50/60 text-indigo-900">Total</th>
+                </tr>
+              </thead>
+              <tbody id="statusPivotBody" class="divide-y divide-gray-100 tabular-nums"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Row: Last Scan Locations & Package Missing in Audit -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Last Scan Locations -->
+        <div class="lg:col-span-2 bg-white border border-gray-200 rounded shadow-sm overflow-hidden flex flex-col">
+          <div class="px-3 py-2 border-b border-gray-200 bg-gray-50 flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-xs font-semibold text-gray-800">Last Scan Locations of Inventory</h2>
+            <div class="flex items-center gap-2">
+              <label for="scanLocationFilter" class="text-[11px] font-medium text-gray-600">Scan Location:</label>
+              <select id="scanLocationFilter" onchange="applyFilters()" class="text-[11px] border border-gray-300 rounded px-2 py-1 bg-white text-gray-800 focus:outline-none focus:ring-1 focus:ring-purple-500">
+                <option value="All">All</option>
+              </select>
+            </div>
+          </div>
+          <div class="overflow-x-auto max-h-80">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead class="sticky top-0 bg-gray-50 border-b border-gray-200 text-gray-600">
+                <tr>
+                  <th class="py-2 px-3 font-semibold">WBN ID</th>
+                  <th class="py-2 px-3 font-semibold">Product Type</th>
+                  <th class="py-2 px-3 font-semibold">Scan Location</th>
+                  <th class="py-2 px-3 font-semibold">Ageing Bucket (LSA)</th>
+                  <th class="py-2 px-3 font-semibold">Current Status</th>
+                </tr>
+              </thead>
+              <tbody id="scanLogsBody" class="divide-y divide-gray-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Package Missing in Audit -->
+        <div class="bg-white border border-gray-200 rounded shadow-sm overflow-hidden self-start">
+          <div class="px-3 py-2 border-b border-gray-200 bg-gray-50">
+            <h2 class="text-xs font-semibold text-gray-800">Package Missing in Audit</h2>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="bg-gray-50 border-b border-gray-200 text-gray-600">
+                  <th class="py-2 px-3 font-semibold">Rows</th>
+                  <th class="py-2 px-3 text-right font-semibold">Missing</th>
+                  <th class="py-2 px-3 text-right font-semibold">Total WBN</th>
+                  <th class="py-2 px-3 text-right font-semibold">Missing %</th>
+                </tr>
+              </thead>
+              <tbody id="damageTableBody" class="divide-y divide-gray-100 tabular-nums"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: Inventory Tracker -->
+    <div id="viewTracker" class="hidden space-y-4">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white border border-gray-200 rounded p-4 shadow-sm">
+          <p class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide">Total Inventory</p>
+          <p id="kpiTotal" class="text-2xl font-bold text-gray-900 mt-1 tabular-nums">0</p>
+        </div>
+        <div class="bg-white border border-gray-200 rounded p-4 shadow-sm">
+          <p class="text-[11px] font-semibold text-indigo-600 uppercase tracking-wide">In Transit</p>
+          <p id="kpiInTransit" class="text-2xl font-bold text-indigo-700 mt-1 tabular-nums">0</p>
+        </div>
+        <div class="bg-white border border-gray-200 rounded p-4 shadow-sm">
+          <p class="text-[11px] font-semibold text-amber-600 uppercase tracking-wide">Aged (30+ Days)</p>
+          <p id="kpiAged" class="text-2xl font-bold text-amber-700 mt-1 tabular-nums">0</p>
+        </div>
+        <div class="bg-white border border-gray-200 rounded p-4 shadow-sm">
+          <p class="text-[11px] font-semibold text-rose-600 uppercase tracking-wide">Package Missing in Audit</p>
+          <p id="kpiDamaged" class="text-2xl font-bold text-rose-600 mt-1 tabular-nums">0</p>
+        </div>
+      </div>
+
+      <!-- Ageing Distribution Chart -->
+      <div class="bg-white border border-gray-200 rounded p-4 shadow-sm">
+        <h2 class="text-xs font-semibold text-gray-800 mb-3">Ageing Bucket (LSA) Distribution</h2>
+        <div id="ageingBars" class="space-y-3"></div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Add Record Modal -->
+  <div id="addModal" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-lg border border-gray-200 overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3 border-b border-gray-200 bg-gray-50">
+        <h3 class="text-sm font-semibold text-gray-800">Add New Inventory Record</h3>
+        <button type="button" onclick="closeAddModal()" class="text-gray-400 hover:text-gray-600 text-lg leading-none">&times;</button>
+      </div>
+      <form id="addRecordForm" onsubmit="handleAddRecord(event)" class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div>
+          <label class="block font-medium text-gray-700 mb-1">WBN ID</label>
+          <input type="text" id="newWbn" required placeholder="e.g. WBN99124" class="w-full border border-gray-300 rounded px-2.5 py-1.5" />
+        </div>
+        <div>
+          <label class="block font-medium text-gray-700 mb-1">Product Type</label>
+          <select id="newProduct" class="w-full border border-gray-300 rounded px-2.5 py-1.5">
+            <option>Black Pallets</option>
+            <option>HPCL Cages</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-medium text-gray-700 mb-1">Current Status</label>
+          <select id="newStatus" class="w-full border border-gray-300 rounded px-2.5 py-1.5">
+            <option>In Transit</option>
+            <option>Pending</option>
+            <option>Dispatched</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-medium text-gray-700 mb-1">Ageing Bucket (LSA)</label>
+          <input type="text" id="newAgeing" required placeholder="e.g. 5, 12, 25, 45 (auto-bucketed)" class="w-full border border-gray-300 rounded px-2.5 py-1.5" />
+        </div>
+        <div>
+          <label class="block font-medium text-gray-700 mb-1">Date Procured</label>
+          <input type="date" id="newDate" required class="w-full border border-gray-300 rounded px-2.5 py-1.5" />
+        </div>
+        <div>
+          <label class="block font-medium text-gray-700 mb-1">Scan Location</label>
+          <input type="text" id="newLocation" required placeholder="e.g. Gurgaon_HUB_01" class="w-full border border-gray-300 rounded px-2.5 py-1.5" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block font-medium text-gray-700 mb-1">Audit Status (Short Shipment / Package Missing in Audit)</label>
+          <select id="newDamaged" class="w-full border border-gray-300 rounded px-2.5 py-1.5">
+            <option value="No">Short Shipment</option>
+            <option value="Yes">Package Missing in Audit</option>
+          </select>
+        </div>
+        <div class="sm:col-span-2 flex justify-end gap-2 pt-2 border-t border-gray-100 mt-1">
+          <button type="button" onclick="closeAddModal()" class="px-3 py-1.5 rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Cancel</button>
+          <button type="submit" class="px-3 py-1.5 rounded bg-purple-600 text-white hover:bg-purple-700 font-medium">Save Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-4 right-4 z-50 bg-gray-900 text-white text-xs font-medium px-4 py-2.5 rounded-lg shadow-lg transition-opacity duration-300"></div>
+
+  <script>
+    // Pre-loaded realistic sample dataset (Black Pallets & HPCL Cages with Current Status & LSA)
+    const INITIAL_DATA = [
+      { wbn: "WBN40101", product: "HPCL Cages", ageing: "0-7 Days", status: "In Transit", date: "2026-12-26", location: "Gurgaon_HUB_01", damaged: false, shortShipment: true },
+      { wbn: "WBN40102", product: "HPCL Cages", ageing: "8-15 Days", status: "Pending", date: "2026-12-18", location: "Delhi_IPC_04", damaged: false, shortShipment: false },
+      { wbn: "WBN40103", product: "HPCL Cages", ageing: "16-30 Days", status: "Pending", date: "2026-12-08", location: "Bhiwandi_FC_02", damaged: true, shortShipment: false },
+      { wbn: "WBN40104", product: "HPCL Cages", ageing: "30+ Days", status: "Dispatched", date: "2026-11-12", location: "Bengaluru_HUB", damaged: false, shortShipment: true },
+      { wbn: "WBN40105", product: "Black Pallets", ageing: "0-7 Days", status: "In Transit", date: "2026-12-25", location: "Noida_HUB_02", damaged: false, shortShipment: false },
+      { wbn: "WBN40106", product: "Black Pallets", ageing: "8-15 Days", status: "Pending", date: "2026-12-17", location: "Pune_FC_01", damaged: false, shortShipment: true },
+      { wbn: "WBN40107", product: "Black Pallets", ageing: "16-30 Days", status: "Pending", date: "2026-12-05", location: "Chennai_IPC", damaged: true, shortShipment: false },
+      { wbn: "WBN40108", product: "Black Pallets", ageing: "0-7 Days", status: "Dispatched", date: "2026-12-27", location: "Gurgaon_HUB_01", damaged: false, shortShipment: false },
+      { wbn: "WBN40109", product: "HPCL Cages", ageing: "8-15 Days", status: "In Transit", date: "2026-12-16", location: "Mumbai_HUB_03", damaged: false, shortShipment: false },
+      { wbn: "WBN40110", product: "HPCL Cages", ageing: "30+ Days", status: "Pending", date: "2026-11-18", location: "Jaipur_FC_01", damaged: true, shortShipment: false },
+      { wbn: "WBN40111", product: "HPCL Cages", ageing: "0-7 Days", status: "In Transit", date: "2026-12-24", location: "Hyderabad_HUB", damaged: false, shortShipment: false },
+      { wbn: "WBN40112", product: "Black Pallets", ageing: "16-30 Days", status: "Dispatched", date: "2026-12-09", location: "Ahmedabad_IPC", damaged: false, shortShipment: false },
+      { wbn: "WBN40113", product: "Black Pallets", ageing: "8-15 Days", status: "In Transit", date: "2026-12-19", location: "Bengaluru_HUB", damaged: false, shortShipment: false },
+      { wbn: "WBN40114", product: "HPCL Cages", ageing: "0-7 Days", status: "Dispatched", date: "2026-12-28", location: "Delhi_IPC_04", damaged: false, shortShipment: false },
+      { wbn: "WBN40115", product: "Black Pallets", ageing: "30+ Days", status: "Pending", date: "2026-11-10", location: "Noida_HUB_02", damaged: true, shortShipment: false },
+      { wbn: "WBN40116", product: "Black Pallets", ageing: "0-7 Days", status: "In Transit", date: "2026-12-26", location: "Bhiwandi_FC_02", damaged: false, shortShipment: false },
+      { wbn: "WBN40117", product: "HPCL Cages", ageing: "8-15 Days", status: "In Transit", date: "2026-12-20", location: "Chennai_IPC", damaged: false, shortShipment: false },
+      { wbn: "WBN40118", product: "HPCL Cages", ageing: "16-30 Days", status: "Pending", date: "2026-12-06", location: "Mumbai_HUB_03", damaged: false, shortShipment: false },
+      { wbn: "WBN40119", product: "Black Pallets", ageing: "0-7 Days", status: "Dispatched", date: "2026-12-25", location: "Hyderabad_HUB", damaged: false, shortShipment: false },
+      { wbn: "WBN40120", product: "Black Pallets", ageing: "30+ Days", status: "Pending", date: "2026-11-05", location: "Jaipur_FC_01", damaged: false, shortShipment: false },
+      { wbn: "WBN40121", product: "HPCL Cages", ageing: "8-15 Days", status: "In Transit", date: "2026-12-19", location: "Gurgaon_HUB_01", damaged: false, shortShipment: false },
+      { wbn: "WBN40122", product: "HPCL Cages", ageing: "16-30 Days", status: "Pending", date: "2026-12-04", location: "Delhi_IPC_04", damaged: false, shortShipment: false },
+      { wbn: "WBN40123", product: "Black Pallets", ageing: "0-7 Days", status: "In Transit", date: "2026-12-27", location: "Pune_FC_01", damaged: false, shortShipment: false },
+      { wbn: "WBN40124", product: "Black Pallets", ageing: "8-15 Days", status: "Dispatched", date: "2026-12-15", location: "Bengaluru_HUB", damaged: false, shortShipment: false }
+    ];
+
+    let allData = [...INITIAL_DATA];
+    let filteredData = [...allData];
+    let toastTimer = null;
+
+    // Show toast message
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add("hidden");
+      }, 2800);
+    }
+
+    // Populate Ageing Bucket (LSA) dropdown with fixed standard buckets
+    function populateAgeingBuckets() {
+      const select = document.getElementById("filterAgeing");
+      if (!select) return;
+      const currentVal = select.value;
+      const buckets = ["0-7 Days", "8-15 Days", "16-30 Days", "30+ Days"];
+      select.innerHTML = `<option value="All">All</option>` +
+        buckets.map(b => `<option value="${b}">${b}</option>`).join("");
+      if (buckets.includes(currentVal)) {
+        select.value = currentVal;
+      } else {
+        select.value = "All";
+      }
+    }
+
+    // Bucket LSA numeric/text value into: 0-7 Days, 8-15 Days, 16-30 Days, 30+ Days
+    function normalizeAgeingBucket(raw) {
+      const val = String(raw ?? "").trim().toLowerCase();
+      if (!val) return "30+ Days";
+      if (val.includes("0-7") || val.includes("0 - 7")) return "0-7 Days";
+      if (val.includes("8-15") || val.includes("8 - 15")) return "8-15 Days";
+      if (val.includes("16-30") || val.includes("16 - 30")) return "16-30 Days";
+      if (val.includes("30+")) return "30+ Days";
+
+      const match = val.match(/-?\d+(\.\d+)?/);
+      if (match) {
+        const num = parseFloat(match[0]);
+        if (num >= 0 && num <= 7) return "0-7 Days";
+        if (num >= 8 && num <= 15) return "8-15 Days";
+        if (num >= 16 && num <= 30) return "16-30 Days";
+        if (num > 30) return "30+ Days";
+      }
+      return "30+ Days";
+    }
+
+    // Tab switching
+    function switchTab(tab) {
+      const viewTotal = document.getElementById("viewTotal");
+      const viewTracker = document.getElementById("viewTracker");
+      const btnTotal = document.getElementById("tabBtnTotal");
+      const btnTracker = document.getElementById("tabBtnTracker");
+
+      if (tab === "total") {
+        viewTotal.classList.remove("hidden");
+        viewTracker.classList.add("hidden");
+        btnTotal.className = "py-2.5 text-xs font-semibold border-b-2 border-purple-600 text-purple-700 transition";
+        btnTracker.className = "py-2.5 text-xs font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 transition";
+      } else {
+        viewTotal.classList.add("hidden");
+        viewTracker.classList.remove("hidden");
+        btnTracker.className = "py-2.5 text-xs font-semibold border-b-2 border-purple-600 text-purple-700 transition";
+        btnTotal.className = "py-2.5 text-xs font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 transition";
+      }
+    }
+
+    // Populate Scan Location dropdown from current dataset
+    function populateScanLocations() {
+      const select = document.getElementById("scanLocationFilter");
+      if (!select) return;
+      const currentVal = select.value;
+      const locations = [...new Set(allData.map(r => r.location).filter(Boolean))].sort();
+      select.innerHTML = `<option value="All">All</option>` +
+        locations.map(loc => `<option value="${loc}">${loc}</option>`).join("");
+      if (locations.includes(currentVal)) {
+        select.value = currentVal;
+      } else {
+        select.value = "All";
+      }
+    }
+
+    // Reset all filters
+    function resetFilters() {
+      ["filterProduct", "filterAgeing", "filterStatus", "scanLocationFilter"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "All";
+      });
+      const dateFromEl = document.getElementById("filterDateFrom");
+      const dateToEl = document.getElementById("filterDateTo");
+      if (dateFromEl) dateFromEl.value = "";
+      if (dateToEl) dateToEl.value = "";
+      applyFilters();
+      showToast("Filters reset to original");
+    }
+
+    // Main filter function
+    function applyFilters() {
+      const productEl = document.getElementById("filterProduct");
+      const ageingEl = document.getElementById("filterAgeing");
+      const statusEl = document.getElementById("filterStatus");
+      const scanLocEl = document.getElementById("scanLocationFilter");
+      const dateFromEl = document.getElementById("filterDateFrom");
+      const dateToEl = document.getElementById("filterDateTo");
+
+      const product = productEl ? productEl.value : "All";
+      const ageing = ageingEl ? ageingEl.value : "All";
+      const status = statusEl ? statusEl.value : "All";
+      const scanLoc = scanLocEl ? scanLocEl.value : "All";
+      const dateFrom = dateFromEl ? dateFromEl.value : "";
+      const dateTo = dateToEl ? dateToEl.value : "";
+
+      filteredData = allData.filter(row => {
+        if (product !== "All" && row.product !== product) return false;
+        if (ageing !== "All" && row.ageing !== ageing) return false;
+        if (status !== "All" && row.status !== status) return false;
+        if (scanLoc !== "All" && row.location !== scanLoc) return false;
+        if (dateFrom && row.date < dateFrom) return false;
+        if (dateTo && row.date > dateTo) return false;
+        return true;
+      });
+
+      const badge = document.getElementById("recordCountBadge");
+      if (badge) badge.textContent = `${filteredData.length} Records`;
+      renderDashboard();
+    }
+
+    // Render all pivot tables, logs, KPIs, and charts
+    function renderDashboard() {
+      const selectedProduct = document.getElementById("filterProduct")?.value || "All";
+      const products = selectedProduct === "All"
+        ? ["Black Pallets", "HPCL Cages"]
+        : [selectedProduct];
+
+      // 1. Remarks Pivot Table (Exact match only for Short Shipment & Package Missing in Audit)
+      let totalShort = 0, totalMissing = 0;
+      let usageRowsHtml = "";
+      products.forEach(prod => {
+        const subset = filteredData.filter(r => r.product === prod);
+        const missing = subset.filter(r => r.damaged).length;
+        const shortShip = subset.filter(r => r.shortShipment).length;
+        totalShort += shortShip;
+        totalMissing += missing;
+        usageRowsHtml += `
+          <tr class="hover:bg-gray-50">
+            <td class="py-1.5 px-2.5 font-medium text-gray-800">${prod}</td>
+            <td class="py-1.5 px-2.5 text-right text-gray-700">${shortShip}</td>
+            <td class="py-1.5 px-2.5 text-right ${missing > 0 ? "text-rose-600 font-medium" : "text-gray-700"}">${missing}</td>
+          </tr>`;
+      });
+      document.getElementById("usagePivotBody").innerHTML = `
+        <tr class="bg-gray-50/80 font-semibold border-b border-gray-200">
+          <td class="py-1.5 px-2.5 text-gray-900">Total</td>
+          <td class="py-1.5 px-2.5 text-right text-gray-900">${totalShort}</td>
+          <td class="py-1.5 px-2.5 text-right text-gray-900">${totalMissing}</td>
+        </tr>
+        ${usageRowsHtml}`;
+
+      // 2. Current Status Pivot Table
+      let tTransit = 0, tPending = 0, tDispatched = 0;
+      let statusRowsHtml = "";
+      products.forEach(prod => {
+        const subset = filteredData.filter(r => r.product === prod);
+        const tr = subset.filter(r => r.status === "In Transit").length;
+        const pe = subset.filter(r => r.status === "Pending").length;
+        const di = subset.filter(r => r.status === "Dispatched").length;
+        tTransit += tr; tPending += pe; tDispatched += di;
+        statusRowsHtml += `
+          <tr class="hover:bg-gray-50">
+            <td class="py-1.5 px-2.5 font-medium text-gray-800">${prod}</td>
+            <td class="py-1.5 px-2.5 text-right text-indigo-700">${tr}</td>
+            <td class="py-1.5 px-2.5 text-right text-amber-700">${pe}</td>
+            <td class="py-1.5 px-2.5 text-right text-emerald-700">${di}</td>
+            <td class="py-1.5 px-2.5 text-right font-semibold text-gray-900 bg-indigo-50/40">${subset.length}</td>
+          </tr>`;
+      });
+      document.getElementById("statusPivotBody").innerHTML = `
+        <tr class="bg-gray-50/80 font-semibold border-b border-gray-200">
+          <td class="py-1.5 px-2.5 text-gray-900">Total</td>
+          <td class="py-1.5 px-2.5 text-right text-gray-900">${tTransit}</td>
+          <td class="py-1.5 px-2.5 text-right text-gray-900">${tPending}</td>
+          <td class="py-1.5 px-2.5 text-right text-gray-900">${tDispatched}</td>
+          <td class="py-1.5 px-2.5 text-right text-indigo-900 bg-indigo-50/60">${tTransit + tPending + tDispatched}</td>
+        </tr>
+        ${statusRowsHtml}`;
+
+      // 3. Last Scan Locations Table
+      const scanBody = document.getElementById("scanLogsBody");
+      if (filteredData.length === 0) {
+        scanBody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-gray-400">No records match the selected filters.</td></tr>`;
+      } else {
+        scanBody.innerHTML = filteredData.map(r => {
+          const badgeClass =
+            r.status === "In Transit" ? "bg-indigo-50 text-indigo-700 border-indigo-200" :
+            r.status === "Pending" ? "bg-amber-50 text-amber-700 border-amber-200" :
+            "bg-emerald-50 text-emerald-700 border-emerald-200";
+          return `
+            <tr class="hover:bg-gray-50">
+              <td class="py-2 px-3 font-medium text-gray-900">${r.wbn}</td>
+              <td class="py-2 px-3 text-gray-700">${r.product}</td>
+              <td class="py-2 px-3 text-gray-600">${r.location}</td>
+              <td class="py-2 px-3 text-gray-600">${r.ageing}</td>
+              <td class="py-2 px-3">
+                <span class="inline-block px-2 py-0.5 text-[10px] font-semibold rounded border ${badgeClass}">${r.status}</span>
+              </td>
+            </tr>`;
+        }).join("");
+      }
+
+      // 4. Package Missing in Audit Table
+      let dmgHtml = "";
+      products.forEach(prod => {
+        const subset = filteredData.filter(r => r.product === prod);
+        const dmgCount = subset.filter(r => r.damaged).length;
+        const pct = subset.length > 0 ? ((dmgCount / subset.length) * 100).toFixed(1) : "0.0";
+        dmgHtml += `
+          <tr class="hover:bg-gray-50">
+            <td class="py-2 px-3 font-medium text-gray-800">${prod}</td>
+            <td class="py-2 px-3 text-right font-semibold text-rose-600">${dmgCount}</td>
+            <td class="py-2 px-3 text-right text-gray-700">${subset.length}</td>
+            <td class="py-2 px-3 text-right text-gray-600">${pct}%</td>
+          </tr>`;
+      });
+      document.getElementById("damageTableBody").innerHTML = dmgHtml;
+
+      // 5. Inventory Tracker KPIs & Dynamic Ageing Bars (LSA)
+      document.getElementById("kpiTotal").textContent = filteredData.length;
+      document.getElementById("kpiInTransit").textContent = tTransit;
+      document.getElementById("kpiAged").textContent = filteredData.filter(r => {
+        const n = parseInt(String(r.ageing).replace(/[^0-9]/g, ""), 10);
+        return String(r.ageing).includes("30+") || (!isNaN(n) && n >= 30);
+      }).length;
+      document.getElementById("kpiDamaged").textContent = totalMissing;
+
+      // Only show buckets present in filteredData so unselected options disappear, and return on "All"
+      const orderedBuckets = ["0-7 Days", "8-15 Days", "16-30 Days", "30+ Days"];
+      const activeBuckets = orderedBuckets.filter(b => filteredData.some(r => r.ageing === b));
+      const barColors = {
+        "0-7 Days": "bg-emerald-500",
+        "8-15 Days": "bg-indigo-500",
+        "16-30 Days": "bg-amber-500",
+        "30+ Days": "bg-rose-500"
+      };
+      const maxCount = Math.max(1, ...activeBuckets.map(b => filteredData.filter(r => r.ageing === b).length));
+
+      if (activeBuckets.length === 0) {
+        document.getElementById("ageingBars").innerHTML = `<p class="text-xs text-gray-400">No records match the selected filters.</p>`;
+      } else {
+        document.getElementById("ageingBars").innerHTML = activeBuckets.map(b => {
+          const count = filteredData.filter(r => r.ageing === b).length;
+          const pct = Math.round((count / maxCount) * 100);
+          const colorClass = barColors[b] || "bg-purple-500";
+          return `
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-medium text-gray-700">${b}</span>
+                <span class="text-gray-500 tabular-nums">${count} WBN</span>
+              </div>
+              <div class="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
+                <div class="${colorClass} h-full rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+              </div>
+            </div>`;
+        }).join("");
+      }
+    }
+
+    // Modal handlers
+    function openAddModal() {
+      document.getElementById("addModal").classList.remove("hidden");
+    }
+    function closeAddModal() {
+      document.getElementById("addModal").classList.add("hidden");
+    }
+
+    // Normalize product names into "Black Pallets" or "HPCL Cages"
+    function normalizeProductType(raw) {
+      const val = String(raw || "").toLowerCase().trim();
+      if (
+        val.includes("black plastic pallet") ||
+        val.includes("black pallet")
+      ) {
+        return "Black Pallets";
+      }
+      if (
+        val.includes("metal cage") ||
+        val.includes("6.5ft") ||
+        val.includes("hpcl cage") ||
+        val.includes("hpcl")
+      ) {
+        return "HPCL Cages";
+      }
+      return "HPCL Cages";
+    }
+
+    function handleAddRecord(e) {
+      e.preventDefault();
+      const isMissing = document.getElementById("newDamaged").value === "Yes";
+      const newRec = {
+        wbn: document.getElementById("newWbn").value.trim(),
+        product: normalizeProductType(document.getElementById("newProduct").value),
+        status: document.getElementById("newStatus").value,
+        ageing: normalizeAgeingBucket(document.getElementById("newAgeing").value),
+        date: document.getElementById("newDate").value,
+        location: document.getElementById("newLocation").value.trim(),
+        damaged: isMissing,
+        shortShipment: !isMissing
+      };
+      allData.unshift(newRec);
+      populateAgeingBuckets();
+      populateScanLocations();
+      applyFilters();
+      closeAddModal();
+      e.target.reset();
+      showToast(`Added ${newRec.wbn} successfully`);
+    }
+
+    // CSV Export
+    function exportCSV() {
+      const headers = ["WBN", "Product Type", "LSA (Ageing Bucket)", "Current Status", "Date Procured", "Scan Location", "Remarks"];
+      const rows = filteredData.map(r => [
+        r.wbn, r.product, r.ageing, r.status, r.date, r.location,
+        r.damaged ? "Package Missing in Audit" : (r.shortShipment ? "Short Shipment" : "")
+      ]);
+      const csv = [headers, ...rows].map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "delhivery-pallet-cages-tracker.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("CSV exported successfully");
+    }
+
+    // CSV / Excel (.xlsx, .xls) Import - Auto-Refresh Dashboard
+    function mapStatusValue(raw) {
+      const val = String(raw || "").toLowerCase().trim();
+      if (val.includes("transit")) return "In Transit";
+      if (val.includes("dispatch") || val.includes("delivered") || val.includes("dl")) return "Dispatched";
+      return "Pending";
+    }
+
+    function findCol(row, keywords, fallbackIndex) {
+      const keys = Object.keys(row);
+      for (const kw of keywords) {
+        const match = keys.find(k => k.toLowerCase().includes(kw));
+        if (match && row[match] !== undefined && row[match] !== "") {
+          return row[match];
+        }
+      }
+      if (fallbackIndex !== undefined && keys[fallbackIndex] !== undefined) {
+        return row[keys[fallbackIndex]];
+      }
+      return "";
+    }
+
+    function handleCSVUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const workbook = XLSX.read(data, { type: "array" });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const jsonRows = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
+
+          if (!jsonRows || jsonRows.length === 0) {
+            showToast("Excel/CSV file is empty or invalid");
+            return;
+          }
+
+          const imported = jsonRows.map((row, idx) => {
+            const wbnVal = findCol(row, ["wbn", "waybill", "id", "awb"], 0);
+            const prodVal = findCol(row, ["product", "item", "type", "material", "pallet", "cage"], 1);
+            // Fetch LSA column directly for Ageing Bucket
+            const lsaVal = findCol(row, ["lsa", "last scan ageing", "ageing", "age", "bucket", "days"], 2);
+            const statusVal = findCol(row, ["current status", "status", "cs_st"], 3);
+            const dateVal = findCol(row, ["date", "procured", "scan date"], 4);
+            const locVal = findCol(row, ["location", "hub", "facility", "center", "station"], 5);
+            const auditVal = String(findCol(row, ["remarks", "remark", "missing", "audit", "damage", "nsl", "short"], 6) || "").toLowerCase();
+
+            // Fallback to filename hint if product column is blank
+            const productSource = prodVal || file.name;
+
+            return {
+              wbn: String(wbnVal || `WBN_IMP_${idx + 1}`).trim(),
+              product: normalizeProductType(productSource),
+              ageing: normalizeAgeingBucket(lsaVal),
+              status: mapStatusValue(statusVal),
+              date: String(dateVal || "2026-12-30").slice(0, 10),
+              location: String(locVal || "Gurgaon_HUB_01").trim(),
+              damaged: auditVal === "yes" || auditVal.includes("missing"),
+              shortShipment: auditVal.includes("short shipment") || auditVal.includes("short sipment")
+            };
+          });
+
+          if (imported.length > 0) {
+            allData = imported;
+            populateAgeingBuckets();
+            populateScanLocations();
+            resetFilters();
+            showToast(`Auto-refreshed: ${imported.length} records loaded from ${file.name}`);
+          }
+        } catch (err) {
+          console.error(err);
+          showToast("Error reading file. Please upload a valid .xlsx, .xls, or .csv file.");
+        } finally {
+          // Reset input so re-uploading the same file triggers onchange again
+          e.target.value = "";
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // Initialize dashboard on load
+    window.onload = function() {
+      populateAgeingBuckets();
+      populateScanLocations();
+      applyFilters();
+    };
+  </script>
+</body>
+</html>
